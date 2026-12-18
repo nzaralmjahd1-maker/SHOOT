@@ -1,0 +1,191 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تسديدة | SHOOT APP</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:20px 14px;background:#08151c;color:#f4fbff;font:16px/1.7 Arial,sans-serif}header,nav,.bar{display:flex;align-items:center;justify-content:space-between;gap:5px}header b{letter-spacing:2px;font:italic 900 22px Arial}i,strong,a,summary{color:#6df6bc}button,select{font:inherit;color:inherit;border:1px solid #304450;background:#142630;border-radius:12px;padding:8px 12px;cursor:pointer}nav{margin:20px 0}nav button{flex:1;padding:9px 2px;font-weight:bold;font-size:14px}button.active{background:#66f3bd;color:#062321}article,section{margin:12px 0;border:1px solid #253c48;border-radius:18px;background:#10232e;padding:16px}section{background:radial-gradient(circle at 0 50%,transparent 55px,#ffffff20 56px,transparent 58px),linear-gradient(110deg,#006759,#12303c)}h1{font-size:24px;margin:4px 0}small,footer,#msg{color:#b3c8d3;font-size:13px}.match{display:grid;grid-template-columns:1fr 95px 1fr;text-align:center;align-items:center;font-weight:bold;font-size:14px;margin:15px 0}.match strong{display:block;font:800 22px Arial}.badge{display:grid;place-items:center;margin:0 auto 7px;width:44px;height:48px;background:#264453;clip-path:polygon(0 0,100% 0,95% 77%,50% 100%,5% 77%)}summary{cursor:pointer;font-size:14px;border-top:1px solid #29414d;padding-top:10px}table{width:100%;text-align:center;font-size:14px;border-collapse:collapse}td,th{padding:10px 2px;border-bottom:1px solid #29414d}td:nth-child(2){text-align:right}td:last-child{color:#6df6bc;font-weight:bold}aside{position:sticky;top:8px;background:#ffce71;color:#112531;border-radius:10px;text-align:center;z-index:2}aside:not(:empty){padding:10px}a{display:block;padding:10px 0}footer{text-align:center;margin-top:24px}
+.match>div{min-width:0;overflow-wrap:anywhere}.bar select{min-width:0;flex:1}.bar button{white-space:nowrap}#filters{margin-top:12px}#filters button{padding:4px 12px;font-size:14px}.live{border-color:#29bc91}.live small{color:#6df6bc}article small{display:block}header button{font-size:13px}nav{flex-wrap:wrap}nav button{min-width:65px}.crest,.shield{display:inline-grid;vertical-align:middle;place-items:center;width:50px;height:50px;margin:0 auto 6px}.crest{position:relative}.shield{background:#1b4947;color:#9efadb;clip-path:polygon(50% 0,95% 16%,88% 71%,50% 100%,12% 71%,5% 16%);font-size:21px}.crest img{position:absolute;inset:0;object-fit:contain;width:100%;height:100%;box-sizing:border-box;background:#f7fbff;border-radius:14px;padding:4px}.crest .shield{margin:0;width:100%;height:100%}td .crest,td>.shield{width:27px;height:27px;margin:0 0 0 4px}td .crest img{padding:2px;border-radius:6px}.match>div{line-height:1.5}#clubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:9px;margin-top:16px}#clubs button{font-size:14px;padding:12px 5px}#findClub{background:#112a38;border:1px solid #466778;border-radius:12px;padding:14px;color:white;font:inherit;width:100%;box-sizing:border-box}.profile{text-align:center;font-size:22px;font-weight:bold}.subtabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}.subtabs button{font-size:14px;padding:6px 9px}.clubLink{border:none;background:none;font:inherit;padding:0;min-width:0;overflow-wrap:anywhere}#clubContent details{padding:12px;background:#122a37;border-radius:12px;margin:8px 0}nav button{min-width:52px;font-size:13px}</style>
+<header><b dir="ltr"><i>N</i> FOOTBALL</b><button id="bell">تنبيهات الأهداف</button></header>
+<section><small>مركز الكرة • توقيت الرياض</small><h1 id="title">جدول المباريات</h1>
+<div class="bar"><select id="league" aria-label="الدوري"><option value="ys">كل بطولات اليوم</option><option value="ksa.1">الدوري السعودي</option><option value="eng.1">الدوري الإنجليزي</option><option value="esp.1">الدوري الإسباني</option></select><button id="refresh">↻ تحديث</button></div><div id="filters"><button class="active">الكل</button> <button>مباشر</button> <button>القادمة</button> <button>انتهت</button></div></section>
+<nav><button class="active">المباريات</button><button>الترتيب</button><button>اللاعبون</button><button>🇾🇪 اليمن</button><button>الأندية</button></nav>
+<aside role="alert"></aside><div id="msg" role="status"></div><main></main><footer>مباريات اليوم من إيه بي آي فوتبول • الدوريات المختارة من إي إس بي إن<br>تنبيهات الأهداف داخل الصفحة أثناء فتح تبويب المباريات</footer>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),league=$('select'),msg=$('#msg'),bell=$('#bell'),tabs=[...document.querySelectorAll('nav button')]
+let page=0,seq=0,alerts=false,previous={},timer
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const fmt=(d,opts)=>new Date(d).toLocaleString('ar-SA-u-ca-gregory-nu-latn',{timeZone:'Asia/Riyadh',...opts})
+const time=d=>fmt(d,{hour:'2-digit',minute:'2-digit',hour12:false})
+function players(t){
+ const rows=(t.leaders||[]).filter(l=>['goals','assists','goalsLeaders','assistsLeaders'].includes(l.name)).flatMap(l=>l.leaders.map(p=>esc(ar(p.athlete?.displayName))+' • '+(l.name.startsWith('goals')?'أهداف ':'تمريرات حاسمة ')+esc(p.displayValue)))
+ return [...new Set(rows)].join('<br>')||'لا توجد إحصاءات متاحة لهذا الفريق'
+}
+function table(data){
+ const entries=data.children.flatMap(c=>c.standings.entries)
+ return '<article><table><tr><th>#</th><th>الفريق</th><th>لعب</th><th>فاز</th><th>تعادل</th><th>خسر</th><th>نقاط</th></tr>'+entries.map((e,i)=>{
+ const stats=Object.fromEntries(e.stats.map(s=>[s.name,s.displayValue]))
+ return '<tr><td>'+(i+1)+'</td><td>'+crest(e.team)+esc(teamName(e.team))+'</td>'+['gamesPlayed','wins','ties','losses','points'].map(k=>'<td>'+esc(stats[k]??'–')+'</td>').join('')+'</tr>'
+ }).join('')+'</table></article>'
+}
+function games(data){
+ const teams=new Map(),open=new Set([...main.querySelectorAll('details[open]')].map(x=>x.id))
+ const html=data.events.map(e=>{
+ const c=e.competitions[0],a=c.competitors.find(x=>x.homeAway==='home'),b=c.competitors.find(x=>x.homeAway==='away')
+ if(!a||!b)return ''
+ for(const t of [a,b])teams.set(t.id,t)
+ const st=c.status||e.status,state=st.type.state,score=a.score+' - '+b.score
+ const key=league.value+e.id,old=previous[key]
+ if(page===0){
+ if(alerts&&old&&(+a.score>old[0]||+b.score>old[1])&&state!=='pre'){
+ $('aside').textContent='⚽ هدف! '+teamName(a.team)+' '+score+' '+teamName(b.team)
+ clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',15000)}
+ previous[key]=[+a.score,+b.score]}
+ const side=t=>club(t.team)
+ const label=state==='in'?'● مباشر '+st.displayClock:state==='post'?'انتهت':st.type.name==='STATUS_SCHEDULED'?'الموعد':ar(st.type.description)
+ return '<article><small>'+fmt(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'</small><div class="match" dir="ltr">'+side(a)+'<div><strong>'+esc(state==='pre'?time(e.date):score)+'</strong><small>'+esc(label)+'</small></div>'+side(b)+'</div><details id="g'+esc(e.id)+'" '+(open.has('g'+e.id)?'open':'')+'><summary>تفاصيل المباراة</summary>'+esc(ar(c.venue?.fullName))+'<br>'+[a,b].map(t=>'<b>'+esc(teamName(t.team))+'</b><br>'+players(t)).join('<br>')+'</details></article>'
+ }).join('')
+ return page===2?[...teams.values()].map(t=>'<article>'+crest(t.team)+'<strong>'+esc(teamName(t.team))+'</strong><br>'+players(t)+'</article>').join(''):html
+}
+const filters=[...document.querySelectorAll('#filters button')]
+let scope=0,rows=[],lastLeague='ys',fetched=0
+const arabNames={'Manchester City':'مانشستر سيتي','Manchester United':'مانشستر يونايتد','Newcastle United':'نيوكاسل يونايتد','Tottenham Hotspur':'توتنهام','Brighton & Hove Albion':'برايتون','West Ham United':'وست هام','Real Madrid':'ريال مدريد','Atlético Madrid':'أتلتيكو مدريد','Atletico Madrid':'أتلتيكو مدريد','Athletic Club':'أتلتيك بلباو','Real Sociedad':'ريال سوسيداد','Real Betis':'ريال بيتيس','Aston Villa':'أستون فيلا','Crystal Palace':'كريستال بالاس','Leeds United':'ليدز يونايتد','Nottingham Forest':'نوتنغهام فورست','Wolverhampton Wanderers':'وولفرهامبتون','Al Hilal':'الهلال','Al Nassr':'النصر','Al Ahli':'الأهلي','Al Ittihad':'الاتحاد','Al Fateh':'الفتح','Al Ettifaq':'الاتفاق','Al Qadsiah':'القادسية','Al Shabab':'الشباب','Al Taawoun':'التعاون','Al Khaleej':'الخليج','Al Riyadh':'الرياض','Al Fayha':'الفيحاء','Al Kholood':'الخلود','Al Hazem':'الحزم','Al Okhdood':'الأخدود','Al Najma':'النجمة','Al Diriyah':'الدرعية','Al Wehda':'الوحدة','Al Raed':'الرائد',Damac:'ضمك',NEOM:'نيوم',Liverpool:'ليفربول',Everton:'إيفرتون',Chelsea:'تشيلسي',Arsenal:'أرسنال',Brentford:'برينتفورد',Fulham:'فولهام',Barcelona:'برشلونة',Sevilla:'إشبيلية',Getafe:'خيتافي',Girona:'جيرونا',Valencia:'فالنسيا',Villarreal:'فياريال',Osasuna:'أوساسونا',England:'إنجلترا',Scotland:'اسكتلندا',Wales:'ويلز',World:'العالم', 'Northern-Ireland':'أيرلندا الشمالية','Congo-DR':'الكونغو الديمقراطية','Ivory-Coast':'ساحل العاج','Saudi-Arabia':'السعودية',Turkey:'تركيا',UAE:'الإمارات',USA:'الولايات المتحدة', 'United-Arab-Emirates':'الإمارات', 'South-Korea':'كوريا الجنوبية', 'Congo':'الكونغو'}
+const enRegion=new Intl.DisplayNames('en',{type:'region'}),arRegion=new Intl.DisplayNames('ar',{type:'region'})
+for(let i=0;i<676;i++){const c=String.fromCharCode(65+Math.floor(i/26),65+i%26);const n=enRegion.of(c).replaceAll(' ','-');if(n!==c)arabNames[n]??=arRegion.of(c)}
+const playersArabic={"A. Al Otaibi":"أ. العتيبي","A. Campos":"أ. كامبوس","A. Christensen":"أندرياس كريستنسن","A. Ciria":"أ. سيريا","A. Gordon":"أنتوني غوردون","A. Güler":"أردا غولر","A. Lunin":"أندري لونين","A. Rüdiger":"أنطونيو روديغر","A. Sufyani":"أ. سفياني","A. Tchouaméni":"أوريلين تشواميني","Abdulelah Al Amri":"عبدالإله العمري","Abdulhadi Al-Alwan":"عبدالهادي العلوان","Abdullah Al Anazi":"عبدالله العنزي","Abdullah Al Hamdan":"عبدالله الحمدان","Abdullah Al Khaibari":"عبدالله الخيبري","Abdulrahman Ghareeb":"عبدالرحمن غريب","Alejandro Balde":"أليخاندرو بالدي","Ali Lajami":"علي لاجامي","Álvaro Fernández":"ألفارو فرنانديز","Ângelo":"أنجيلو","Awad Aman":"عوض أمان","Ayman Yahya":"أيمن يحيى","B. Farinas":"ب. فاريناس","Bento":"بينتو","Bernardo Silva":"برناردو سيلفا","Brahim Díaz":"إبراهيم دياز","C. Summerville":"ك. سامرفيل","Carlos Espí":"كارلوس إسبي","Cristiano Ronaldo":"كريستيانو رونالدو","D. Dumfries":"دينزل دومفريس","D. Huijsen":"دين هويسن","D. Livaković":"دومينيك ليفاكوفيتش","Dani Olmo":"داني أولمو","Daniel Yañez":"دانييل يانيز","E. Camavinga":"إدواردو كامافينغا","E. Tunkara":"إ. تونكارا","Eder Aller":"إيدر ألير","Éder Militão":"إيدر ميليتاو","Endrick":"إندريك","Eric García":"إريك غارسيا","F. de Jong":"فرينكي دي يونغ","F. Mendy":"فيرلان ميندي","F. Valverde":"فيديريكو فالفيردي","Fermín":"فيرمين","Gabriel Jesus":"غابرييل جيسوس","Gabriel Martinelli":"غابرييل مارتينيلي","Gavi":"غافي","Gerard Martín":"جيرارد مارتين","Guillem Víctor":"غييم فيكتور","H. Abdelkarim":"ح. عبدالكريم","Hamad Turki Al Tuhayfan":"حمد تركي الطحيفان","Hassan Tambakti":"حسان تمبكتي","Hayder Abdulkareem":"حيدر عبدالكريم","I. Konaté":"إبراهيما كوناتي","I. Rodriguez":"إ. رودريغيز","I. Voloshyn":"إ. فولوشين","Íñigo Martínez":"إينيغو مارتينيز","J. Bellingham":"جود بيلينغهام","J. Bisiwu":"ج. بيسيوو","J. Cestero Sancho":"ج. سيستيرو سانشو","J. Koundé":"جول كوندي","J. Martinez":"ج. مارتينيز","J. Pesquer":"ج. بيسكير","Javier Navarro":"خافيير نافارو","Jesús Fortea":"خيسوس فورتيا","Joan García":"جوان غارسيا","João Cancelo":"جواو كانسيلو","João Félix":"جواو فيليكس","K. Adeyemi":"كريم أديمي","K. Coman":"كينغسلي كومان","K. Koulibaly":"كاليدو كوليبالي","Kylian Mbappé":"كيليان مبابي","L. Fati":"ل. فاتي","Lamine Yamal":"لامين يامال","M. Al Dawood":"م. الداود","M. Al Rubaie":"م. الربيعي","M. Al Sarnoukh":"م. السرنوخ","M. Meïté":"م. ميتي","M. Simakan":"محمد سيماكان","Majed Qasheesh":"ماجد قشيش","Marc Bernal":"مارك بيرنال","Marc Cucurella":"مارك كوكوريّا","Mario Rivas":"ماريو ريفاس","Mohamed Kanno":"محمد كنو","Mohammed Al Owais":"محمد العويس","Mohammed Maran":"محمد مران","Mohammed Mater Mohsin Mahzari":"محمد ماتر محسن محزري","Moteb Al Harbi":"متعب الحربي","Murad Al Hawsawi":"مراد هوساوي","Nader Al Sharari":"نادر الشراري","Nasser Al Dawsari":"ناصر الدوسري","Nawaf Al Aqidi":"نواف العقيدي","Nawaf Al Habashi":"نواف الحبشي","Nawaf Boushal":"نواف بوشل","O. Goren":"أ. غورين","O. Watkins":"أولي واتكينز","Òscar Gistau":"أوسكار غيستاو","Pau Cubarsí Paredes":"باو كوبارسي","Pedri":"بيدري","R. Al Dossary":"ر. الدوسري","R. Al Ghamdi":"ر. الغامدي","R. Bardghji":"روني بردغجي","Raphinha":"رافينيا","Raúl Asencio":"راؤول أسينسيو","Rodri":"رودري","Rúben Neves":"روبن نيفيز","S. Al-Mas":"س. الماس","S. Dahal":"س. دحل","S. Haroun":"س. هارون","S. Mané":"ساديو ماني","S. Milinković-Savić":"سيرغي ميلينكوفيتش سافيتش","Saad Al Mutairi":"سعد المطيري","Saad Al Nasser":"سعد الناصر","Saad Haqawi":"سعد حقوي","Saïmon Bouabré":"سايمون بوابري","Salem Al Dawsari":"سالم الدوسري","Salem Al Najdi":"سالم النجدي","Sami Al Naji":"سامي النجعي","Samú Costa":"سامو كوستا","Sergio Martínez":"سيرخيو مارتينيز","Sergio Mestre":"سيرخيو ميستري","Suhayb Al Zaid":"صهيب الزيد","Sultan Al Ghannam":"سلطان الغنام","Sultan Mandash":"سلطان مندش","T. Alexander-Arnold":"ترينت ألكسندر أرنولد","T. Courtois":"تيبو كورتوا","T. Hernández":"ثيو هيرنانديز","Thiago Pitarch":"تياغو بيتارتش","Vinícius Júnior":"فينيسيوس جونيور","W. Szczęsny":"فويتشيخ تشيزني","X. Espart":"تشافي إسبارت","Y. Bounou":"ياسين بونو","Y. Diomande":"ي. ديوماندي","Yusuf Akçiçek":"يوسف أكشيشيك"}
+function ar(v){
+ if(Object.hasOwn(playersArabic,v))return playersArabic[v]
+ if(!v)return ''
+ const n=v.replace(/^(FC |AFC )| (FC|AFC|CF|SC)$/gi,'').replace(/^Al-/i,'Al ')
+ if(arabNames[n])return arabNames[n]
+ return n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[a-z]+/gi,w=>w.toLowerCase().replace(/sh|th|ch|kh|ph|gh|oo|ee|[a-z]/g,l=>({sh:'ش',th:'ث',ch:'تش',kh:'خ',ph:'ف',gh:'غ',oo:'و',ee:'ي'}[l]||'ابكدهفغهيجكلمنوبكرستوفوكيز'[l.charCodeAt(0)-97])))
+}
+const teamName=t=>t?.name_ar||ar(t?.name_en||t?.name||t?.displayName||t?.shortDisplayName)||'غير محدد'
+function crest(t){
+ const u=t?.logo_url||t?.logo||t?.logos?.[0]?.href
+ const icon='<span class="shield" aria-hidden="true">'+esc(teamName(t).slice(0,1))+'</span>'
+ if(!/^https:\/\/(media\.api-sports\.io|a\.espncdn\.com|a[0-9]+\.espncdn\.com)\//.test(u))return icon
+ return '<span class="crest">'+icon+'<img loading="lazy" decoding="async" referrerpolicy="no-referrer" alt="" src="'+esc(u).replaceAll('"','&quot;')+'"></span>'
+}
+document.addEventListener('error',e=>{if(e.target.matches?.('.crest img'))e.target.remove()},true)
+const club=t=>'<div dir="rtl">'+crest(t)+'<div>'+esc(teamName(t))+'</div></div>'
+
+const group=m=>['1H','HT','2H','ET','BT','P','LIVE','live','halftime'].includes(m.status)?1:['NS','TBD','scheduled'].includes(m.status)?2:['FT','AET','PEN','finished'].includes(m.status)?3:4
+const label=m=>({HT:'استراحة',halftime:'استراحة',PST:'مؤجلة',CANC:'ملغاة',SUSP:'معلقة',ABD:'توقفت',INT:'متوقفة',TBD:'لم يُحدد الموعد',P:'ركلات ترجيح',AWD:'قرار إداري',WO:'انسحاب'}[m.status]||['','● مباشر '+(m.minute??''),'الموعد','انتهت',m.status][group(m)])
+function showToday(){
+ const list=rows.filter(m=>!scope||group(m)===scope)
+ const open=new Set([...main.querySelectorAll('details[open]')].map(d=>d.id))
+ filters[1].textContent='مباشر '+rows.filter(m=>group(m)===1).length
+ main.innerHTML=list.map(m=>'<article class="'+(group(m)===1?'live':'')+'"><small>'+esc([ar(m.league?.country),teamName(m.league)].filter(Boolean).join(' · '))+'</small><div class="match" dir="ltr">'+'<button class="clubLink" data-team="'+m.home.id+'">'+club(m.home)+'</button>'+'<div><strong>'+([1,3].includes(group(m))?esc(m.home_score+' - '+m.away_score):time(m.kickoff_at))+'</strong><small dir="rtl">'+esc(label(m))+'</small></div>'+'<button class="clubLink" data-team="'+m.away.id+'">'+club(m.away)+'</button>'+'</div><details id="g'+m.id+'" '+(open.has('g'+m.id)?'open':'')+'><summary>تفاصيل المباراة</summary>'+esc(ar(m.stadium)||'الملعب غير محدد')+' • '+time(m.kickoff_at)+' بتوقيت الرياض</details></article>').join('')||'<article>لا توجد مباريات في هذا التصنيف</article>'
+ msg.textContent=list.length+' مباراة • آخر جلب '+time(fetched)+' • مزامنة المباشر كل ٢٠ دقيقة'
+}
+filters.forEach((b,i)=>b.onclick=()=>{scope=i;filters.forEach(t=>t.classList.toggle('active',t===b));if(fetched)showToday()})
+async function today(id){
+ const start=Math.floor((Date.now()+10800000)/86400000)*86400000-10800000
+ const url='https://tsouprhzuhedjyhxvnfb.supabase.co/rest/v1/matches?select=id,kickoff_at,status,minute,home_score,away_score,stadium,league:leagues(name_ar,name_en,country),home:home_team_id(id,name_ar,name_en,name,logo_url),away:away_team_id(id,name_ar,name_en,name,logo_url)&order=kickoff_at.asc'+'&kickoff_at=gte.'+new Date(start).toISOString()+'&kickoff_at=lt.'+new Date(start+86400000).toISOString()
+ const r=await fetch(url,{headers:{apikey:'sb_publishable_rcT1Nn3Rsc7QLIT4dIbzlA_jEnZYlPU'},signal:AbortSignal.timeout(20000),cache:'no-store'})
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ if(seq!==id)return
+ const notices=[]
+ for(const m of data){
+ const k='ys'+m.id,old=previous[k]
+ if(alerts&&old&&(m.home_score>old[0]||m.away_score>old[1]))notices.push(teamName(m.home)+' '+m.home_score+' - '+m.away_score+' '+teamName(m.away))
+ previous[k]=[m.home_score,m.away_score]
+ }
+ if(notices.length){$('aside').textContent='⚽ '+notices.join(' • ');clearTimeout(timer);timer=setTimeout(()=>$('aside').textContent='',15000)}
+ rows=data.sort((x,y)=>group(x)-group(y));fetched=Date.now();showToday()
+}
+const dbRead=async path=>{
+ const res=await fetch('https://tsouprhzuhedjyhxvnfb.supabase.co/rest/v1/'+path,{headers:{apikey:'sb_publishable_rcT1Nn3Rsc7QLIT4dIbzlA_jEnZYlPU'},signal:AbortSignal.timeout(18000)})
+ if(!res.ok)throw Error('read')
+ return res.json()
+}
+const featured=[2932,2939,2938,2929,541,529,33,50,40,42,157,496,505,85]
+let directory=[],picked='',view=0,searchClub=''
+const positionName=v=>({Goalkeeper:'حارس مرمى',Defender:'دفاع',Midfielder:'وسط',Attacker:'هجوم',Forward:'هجوم'}[v]||ar(v))
+const euros=v=>v==null?'غير متاحة':Number(v).toLocaleString('ar-EG')+' يورو'
+function directoryList(){
+ const q=searchClub.trim().toLowerCase().replace(/[أإآ]/g,'ا')
+ const list=directory.filter(t=>(teamName(t)+' '+t.name_en).toLowerCase().replace(/[أإآ]/g,'ا').includes(q))
+ $('#clubs').innerHTML=list.map(t=>'<button data-team="'+t.id+'">'+club(t)+'</button>').join('')||'لا يوجد نادٍ بهذا الاسم'
+ msg.textContent=list.length+' ناديًا • اختر ناديًا لعرض التفاصيل'
+}
+async function clubsPage(id){
+ if(!directory.length){
+ directory=await dbRead('teams?select=id,name_ar,name_en,name,external_id,logo_url&order=name_ar.asc&limit=1000')
+ const priority=t=>featured.includes(t.external_id)?featured.indexOf(t.external_id):100
+ directory.sort((a,b)=>priority(a)-priority(b)||teamName(a).localeCompare(teamName(b),'ar'))
+ }
+ if(id!==seq)return
+ const t=directory.find(t=>t.id===picked)
+ if(!t){
+ main.innerHTML='<input id="findClub" placeholder="ابحث عن نادٍ" aria-label="البحث في الأندية"><div id="clubs"></div>'
+ $('#findClub').value=searchClub
+ $('#findClub').oninput=e=>{searchClub=e.target.value;directoryList()}
+ directoryList();return
+ }
+ const tid=t.id
+ msg.textContent=''
+ main.innerHTML='<button data-back>→ كل الأندية</button><article class="profile">'+club(t)+'</article><div class="subtabs">'+['اللاعبون','الإحصائيات','الانتقالات','الأخبار','التشكيلة'].map((v,i)=>'<button data-tab="'+i+'" class="'+(view===i?'active':'')+'">'+v+'</button>').join('')+'</div><div id="clubContent">جارٍ التحميل…</div>'
+ const path=['players?select=id,name,age,position,shirt_number,market_value_eur&is_active=eq.true&order=shirt_number.asc&team_id=eq.'+tid,'team_stats?select=stats,season,league:leagues(name_ar,name_en)&order=season.desc&team_id=eq.'+tid,'transfers?select=*,player:players(name),src:from_team_id(name_ar,name_en),dest:to_team_id(name_ar,name_en)&order=transfer_date.desc&limit=50&or=(from_team_id.eq.'+tid+',to_team_id.eq.'+tid+')','news?select=title_ar,title_en,title,body_ar,body,published_at&is_published=eq.true&order=published_at.desc&team_id=eq.'+tid,'lineups?select=formation,start_xi,match:matches!inner(kickoff_at)&order=match(kickoff_at).desc&limit=1&team_id=eq.'+tid][view]
+ let data=await dbRead(path)
+ if(id!==seq)return
+ const num=v=>esc(v??'–')
+ let out=data.map(x=>{
+ if(view===0)return '<details data-player="'+x.id+'"><summary>'+num(x.shirt_number)+' • '+esc(ar(x.name))+' — '+esc(positionName(x.position))+'</summary>العمر '+num(x.age)+' • القيمة السوقية '+euros(x.market_value_eur)+'<div></div></details>'
+ if(view===1){const f=x.stats?.fixtures||{};return '<article>'+esc(teamName(x.league))+' • '+num(x.season)+'<br>لعب '+num(f.played?.total)+' • فاز '+num(f.wins?.total)+' • تعادل '+num(f.draws?.total)+' • خسر '+num(f.loses?.total)+'</article>'}
+ if(view===2)return '<article>'+esc(ar(x.player?.name))+' • '+esc(x.transfer_date)+'<br>من '+esc(teamName(x.src))+' إلى '+esc(teamName(x.dest))+'<br>'+esc(x.fee_text||euros(x.fee_eur))+'</article>'
+ if(view===3)return '<article><b>'+esc(x.title_ar||x.title||x.title_en)+'</b><p>'+esc(x.body_ar||x.body)+'</p></article>'
+ return '<article>الخطة '+num(x.formation)+'<br>'+(x.start_xi||[]).map(p=>esc(ar(p.player?.name||p.name))).join('<br>')+'</article>'
+ }).join('')
+ if(view===1&&!out){
+ const games=await dbRead('matches?select=home_team_id,home_score,away_score&status=in.(FT,AET,PEN,finished)&or=(home_team_id.eq.'+tid+',away_team_id.eq.'+tid+')')
+ if(seq!==id)return
+ const diff=games.map(g=>(g.home_score-g.away_score)*(g.home_team_id===tid?1:-1))
+ if(games.length)out='<article>من المباريات المنتهية المسجلة في التطبيق<br>لعب '+games.length+' • فاز '+diff.filter(n=>n>0).length+' • تعادل '+diff.filter(n=>!n).length+' • خسر '+diff.filter(n=>n<0).length+'</article>'
+ }
+ $('#clubContent').innerHTML=out||'<article>لا توجد بيانات مسجّلة لهذا القسم حاليًا.</article>'
+}
+main.addEventListener('toggle',async e=>{
+ const el=e.target
+ if(!el.open||!el.dataset.player)return
+ const box=el.querySelector('div')
+ try{const items=await dbRead('player_stats?select=stats,season&player_id=eq.'+el.dataset.player)
+ box.innerHTML=items.map(r=>'الموسم '+esc(r.season)+' • الأهداف '+esc(r.stats?.goals?.total??'–')+' • التمريرات الحاسمة '+esc(r.stats?.goals?.assists??'–')).join('<br>')||'لا توجد إحصائيات فردية مسجّلة'}catch{box.textContent='تعذّر جلب الإحصائيات'}
+},true)
+main.addEventListener('click',e=>{
+ const b=e.target.closest('[data-team],[data-tab],[data-back]')
+ if(!b)return
+ if(b.hasAttribute('data-tab'))view=Number(b.dataset.tab)
+ else{picked=b.dataset.team||'';view=0}
+ if(page!==4)tabs[4].click();else load()
+ window.scrollTo(0,0)
+})
+
+async function load(auto=false){
+ league.options[0].disabled=page!==0
+ if(page!==0&&league.value==='ys')league.value='ksa.1'
+ const id=++seq,k=league.value
+ $('#filters').hidden=page!==0||k!=='ys'
+ if(!auto)$('aside').textContent=''
+ if(!auto){main.innerHTML='';msg.textContent='جارٍ التحديث…'}
+ if(page===4){try{await clubsPage(id)}catch{if(id===seq){msg.textContent='تعذر تحميل البيانات. أعد المحاولة';if($('#clubContent'))$('#clubContent').textContent=''}}return}
+ if(page===3){
+ msg.textContent='متابعة المنتخب عبر مصادر خارجية'
+ main.innerHTML='<article><h2>🇾🇪 منتخب اليمن</h2><a href="https://news.google.com/search?q=منتخب%20اليمن%20لكرة%20القدم&hl=ar&gl=SA&ceid=SA:ar" target="_blank" rel="noopener">آخر أخبار المنتخب على أخبار Google ↗</a><a href="https://www.fifa.com/ar/associations/YEM" target="_blank" rel="noopener">صفحة اليمن لدى FIFA ↗</a></article>';return}
+ try{
+ if(page===0&&k==="ys")return await today(id)
+ const path=page===1?'v2/sports/soccer/'+k+'/standings':'site/v2/sports/soccer/'+k+'/scoreboard'
+ const r=await fetch('https://site.api.espn.com/apis/'+path,{signal:AbortSignal.timeout(15000),cache:'no-store'})
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ if(id!==seq)return
+ main.innerHTML=(page===1?table(data):games(data))||'<article>لا توجد بيانات في الجدول الحالي</article>'
+ msg.textContent=(page===2?'أبرز لاعبي فرق الجدول الحالي • ':'')+'آخر جلب '+time(Date.now())+(page===0?' • تحديث كل دقيقة':'')
+ }catch{if(id===seq)msg.textContent=main.children.length?'تعذر التحديث • البيانات المعروضة سابقة':'تعذر الاتصال بالمصدر. اضغط تحديث للمحاولة مجددًا.'}
+}
+tabs.forEach((b,i)=>b.onclick=()=>{
+ if(page===0)lastLeague=league.value; if(i===0)league.value=lastLeague; page=i;tabs.forEach(t=>t.classList.toggle('active',t===b));$('#title').textContent=['جدول المباريات','ترتيب الأندية','أبرز اللاعبين','الكرة اليمنية','دليل الأندية'][i];$('.bar').style.display=i>=3?'none':'flex';load()
+})
+league.onchange=()=>load();$('#refresh').onclick=()=>load()
+bell.onclick=()=>{alerts=!alerts;bell.classList.toggle('active',alerts);bell.textContent=alerts?'✓ تنبيهات مفعّلة':'تنبيهات الأهداف';$('aside').textContent=''}
+setInterval(()=>{if(page===0&&!document.hidden)load(true)},60000)
+load()
+</script></html>
